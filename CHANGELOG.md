@@ -2,6 +2,12 @@
 
 Nyeste øverst. Versionsnummeret står også i appen som `APP_VERSION`. Hver version siger, hvilken model der lavede den.
 
+## 10.49.0 · 2026-11-30 · Claude Sonnet 5.5
+
+- Plantegning er delt i tre underfaner efter tegningens type: Brugsgenstande, Brandlukninger og Nødlys. Typen vælges ved upload og kan rettes i sidepanelet. Brandlukninger kan kun placeres på Brandlukninger-tegninger, så fx én tegning kun har brandlukninger. Underfanerne under Placér komponenter fra 10.48.0 er fjernet.
+- Nødlys: nyt symbol Nødlys (automatisk ud fra navnet). Knappen Træk kabel tegner virtuelle kabler fra prik til prik med knækpunkter, med liste og længde (med målestok) og med i dokumentationen.
+- Skema 26: `tegninger[].type` og `tegninger[].kabler`. Gamle tegninger bliver Brugsgenstande. Plan: `docs/planer/2026-11-30-plantegning-typer-nodlys.md`.
+
 ## 10.48.0 · 2026-11-30 · Claude Sonnet 5.5
 
 - Plantegning: Placér komponenter har underfanerne Brugsgenstande (tavler, samlepunkter, brugsgenstande, dataudtag) og Brandlukninger, så de to lister ikke blandes.

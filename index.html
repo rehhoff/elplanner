@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=10.48.0">
-<link rel="stylesheet" href="css/tailwind.css?v=10.48.0">
+<link rel="stylesheet" href="css/app.css?v=10.49.0">
+<link rel="stylesheet" href="css/tailwind.css?v=10.49.0">
 </head>
 <body class="min-h-full">
 <p id="fail" hidden style="margin:16px;padding:12px;border:1px solid var(--crit);color:var(--crit)">Appen kunne ikke starte, fordi Alpine.js ikke blev indlæst. Genindlæs siden.</p>
@@ -539,6 +539,9 @@
 
   <!-- ============ PLANTEGNING (js/plan.js) ============ -->
   <template x-if="view==='plan'"><section class="flex flex-col gap-3">
+    <div class="flex gap-1" role="group" aria-label="Type tegning">
+      <template x-for="(n, k) in planTypeNavn" :key="k"><button type="button" class="btn" :id="'pl-type-' + k" :class="planType===k && 'sel'" :aria-pressed="planType===k" @click="planType = k; planId = ''; planNulstil()" x-text="n"></button></template>
+    </div>
     <div class="flex flex-wrap gap-2 items-center">
       <label class="btn btn-primary" for="pl-fil">+ Tegning (billede eller PDF)<input type="file" id="pl-fil" class="sr-only" accept="image/*,application/pdf,.pdf" multiple @change="planFraFil($event)"></label>
       <label class="f" for="pl-ny-etage">Etage for ny tegning<input id="pl-ny-etage" class="inp" list="pl-etager" x-model="planEtage" placeholder="Stue"></label>
@@ -546,7 +549,7 @@
       <span class="text-sm text-muted" x-show="billedArbejder">Gør tegningen klar …</span>
       <template x-for="t in planListe()" :key="t.id"><button class="btn pl-vaelg" :class="planAkt() && planAkt().id === t.id && 'sel'" @click="planVaelgT(t.id)" x-text="planTitel(t)"></button></template>
     </div>
-    <p class="text-xs text-muted">Upload plantegninger, eltegninger og lignende som billede eller PDF (én tegning pr. side). Placér komponenter som prikker: grøn er trukket eller udført, orange mangler. Sæt målestokken med en kendt afstand, og mål kabelvejen direkte på tegningen. Tegningerne gemmes på enheden og sendes til GitHub, hvis synkronisering er slået til.</p>
+    <p class="text-xs text-muted">Upload plantegninger, eltegninger og lignende som billede eller PDF (én tegning pr. side). Tegningerne deles i tre faner: Brugsgenstande, Brandlukninger og Nødlys, så fx én tegning kun har brandlukninger. På Nødlys kan kabler trækkes virtuelt fra prik til prik. Placér komponenter som prikker: grøn er trukket eller udført, orange mangler. Sæt målestokken med en kendt afstand, og mål kabelvejen direkte på tegningen. Tegningerne gemmes på enheden og sendes til GitHub, hvis synkronisering er slået til.</p>
     <p x-show="!billedOk" class="panel p-3 text-sm warn">Browseren tillader ikke lagring af billeder (IndexedDB). Tegninger kan ikke tilføjes her.</p>
     <p x-show="lagerTxt()" class="panel p-3 text-sm warn" x-text="lagerTxt()"></p>
     <p x-show="!planListe().length" class="panel p-6 text-muted" x-text="lokF ? 'Ingen tegninger for det valgte lokale. Vis alle lokaler, eller tilføj en tegning.' : 'Ingen tegninger endnu. Tryk på + Tegning.'"></p>
@@ -559,16 +562,13 @@
             <span class="num text-xs w-12 text-center" x-text="planZoom + ' %'"></span>
             <button class="btn" @click="planZoom = Math.min(500, Math.round(planZoom * 1.25))" aria-label="Zoom ind">+</button>
             <button class="btn" id="pl-placer" :class="planMode==='placer' && 'sel'" @click="planTilstand('placer')">Placér komponenter</button>
+            <button class="btn" id="pl-kabel" x-show="planType==='nod'" :class="planMode==='kabel' && 'sel'" @click="planTilstand('kabel')">Træk kabel</button>
             <button class="btn" id="pl-skala" :class="planMode==='skala' && 'sel'" @click="planTilstand('skala')">Målestok</button>
             <button class="btn" id="pl-maal" :class="planMode==='maal' && 'sel'" :disabled="!planAkt().skala" :title="planAkt().skala ? '' : 'Sæt målestokken først'" @click="planTilstand('maal')">Mål kabel</button>
           </div>
         </header>
         <div class="flex flex-wrap items-end gap-2 border-b border-line px-3 py-2 text-sm" x-show="planMode">
           <template x-if="planMode==='placer'"><div class="flex flex-col gap-2 w-full">
-            <div class="flex gap-1" role="group" aria-label="Komponenttype">
-              <button type="button" class="btn" id="pl-del-brug" :class="planDel==='brug' && 'sel'" :aria-pressed="planDel==='brug'" @click="planDel = 'brug'; planVaelg = ''">Brugsgenstande</button>
-              <button type="button" class="btn" id="pl-del-brand" :class="planDel==='brand' && 'sel'" :aria-pressed="planDel==='brand'" @click="planDel = 'brand'; planVaelg = ''">Brandlukninger</button>
-            </div>
             <div class="flex flex-wrap items-end gap-3">
               <label class="f" for="pl-soeg">Søg komponent<input id="pl-soeg" class="inp" type="search" x-model="planSoeg" placeholder="Navn, lokale eller etage" autocomplete="off"></label>
               <label class="flex items-center gap-2 pb-2"><input id="pl-vis-plac" type="checkbox" x-model="planVisPlac"> Vis placerede</label>
@@ -586,6 +586,11 @@
             <span class="text-xs text-muted pb-2" x-text="planPts.length < 2 ? 'Klik på to punkter med en kendt afstand (' + planPts.length + ' af 2).' : 'Skriv afstanden mellem punkterne.'"></span>
             <label class="f" for="pl-skalam">Afstand (m)<input id="pl-skalam" class="inp num" type="text" inputmode="decimal" x-model="planSkalaM" placeholder="5"></label>
             <button class="btn btn-primary" @click="planSkalaGem(planAkt())">Gem målestok</button>
+          </div></template>
+          <template x-if="planMode==='kabel'"><div class="contents">
+            <span class="text-xs text-muted pb-2" x-text="planKab ? 'Fra ' + planKomp(planKab).navn + '. Klik på tegningen for knæk, og på en anden prik for at afslutte.' : 'Klik på den prik, kablet starter i (fx tavlen). Klik så på næste prik, og så videre.'"></span>
+            <button class="btn" @click="planPts = planPts.slice(0, -1)" :disabled="!planPts.length">Fortryd knæk</button>
+            <button class="btn" @click="planKab = ''; planPts = []" :disabled="!planKab">Annuller kabel</button>
           </div></template>
           <template x-if="planMode==='maal'"><div class="contents">
             <span class="num text-sm font-semibold pb-2" id="pl-laengde" x-text="fmt(planM(planAkt()), 1) + ' m'"></span>
@@ -611,6 +616,8 @@
       <aside class="panel p-3 flex flex-col gap-3 lg:sticky lg:top-3">
         <label class="f" for="pl-navn">Navn<input id="pl-navn" class="inp" :value="planAkt().navn" @change="planSaet(planAkt(), 'navn', $event.target.value.trim())"></label>
         <label class="f" for="pl-etage">Etage<input id="pl-etage" class="inp" list="pl-etager" :value="planAkt().etage" @change="planSaet(planAkt(), 'etage', $event.target.value.trim())"></label>
+        <label class="f" for="pl-typesel">Type
+          <select id="pl-typesel" class="inp" @change="planSaet(planAkt(), 'type', $event.target.value); planType = planAkt() ? planAkt().type : planType"><template x-for="(n, k) in planTypeNavn" :key="k"><option :value="k" :selected="planAkt().type===k" x-text="n"></option></template></select></label>
         <label class="f" for="pl-lok">Lokale
           <select id="pl-lok" class="inp" @change="planSaet(planAkt(), 'lokaleId', $event.target.value)"><option value="" :selected="!planAkt().lokaleId">Hele projektet</option>
             <template x-for="l in db.lokaler" :key="l.id"><option :value="l.id" :selected="planAkt().lokaleId===l.id" x-text="l.navn"></option></template></select></label>
@@ -631,6 +638,16 @@
               <li class="flex items-baseline justify-between gap-2 border-b border-line last:border-b-0 py-1">
                 <button class="text-left hover:underline min-w-0" @click="openForm(x.c.type, x.c.obj)"><span class="num font-semibold" x-text="x.nr + '.'"></span> <span x-text="x.c.navn"></span> <span class="text-xs" :class="x.c.ok ? 'text-muted' : 'warn'" x-text="x.c.ok ? '✓' : 'mangler'"></span></button>
                 <button class="btn btn-ghost px-1" @click="planFjern(planAkt(), x.p.k)" :aria-label="'Fjern ' + x.c.navn + ' fra tegningen'" title="Fjern fra tegningen">×</button></li>
+            </template>
+          </ul>
+        </div>
+        <div x-show="planKabler(planAkt()).length">
+          <div class="text-[.7rem] uppercase tracking-wider text-muted mb-1">Kabler</div>
+          <ul class="flex flex-col text-sm" id="pl-kabler">
+            <template x-for="k in planKabler(planAkt())" :key="k.c.id">
+              <li class="flex items-baseline justify-between gap-2 border-b border-line last:border-b-0 py-1">
+                <span><span class="num" x-text="k.a.nr + ' → ' + k.b.nr"></span> <span class="text-xs text-muted" x-text="k.m ? fmt(k.m, 1) + ' m' : ''"></span></span>
+                <button class="btn btn-ghost px-1" @click="planKabFjern(planAkt(), k.c.id)" :aria-label="'Fjern kablet ' + k.a.nr + ' til ' + k.b.nr" title="Fjern kablet">×</button></li>
             </template>
           </ul>
         </div>
@@ -1971,17 +1988,17 @@
   </div>
 </div>
 
-<script src="js/data.js?v=10.48.0"></script>
-<script src="js/beregning.js?v=10.48.0"></script>
-<script src="js/diagram.js?v=10.48.0"></script>
-<script src="js/lagring.js?v=10.48.0"></script>
-<script src="js/historik.js?v=10.48.0"></script>
-<script src="js/billeder.js?v=10.48.0"></script>
-<script src="js/brand.js?v=10.48.0"></script>
-<script src="js/import.js?v=10.48.0"></script>
-<script src="js/aflevering.js?v=10.48.0"></script>
-<script src="js/plan.js?v=10.48.0"></script>
-<script src="js/app.js?v=10.48.0"></script>
+<script src="js/data.js?v=10.49.0"></script>
+<script src="js/beregning.js?v=10.49.0"></script>
+<script src="js/diagram.js?v=10.49.0"></script>
+<script src="js/lagring.js?v=10.49.0"></script>
+<script src="js/historik.js?v=10.49.0"></script>
+<script src="js/billeder.js?v=10.49.0"></script>
+<script src="js/brand.js?v=10.49.0"></script>
+<script src="js/import.js?v=10.49.0"></script>
+<script src="js/aflevering.js?v=10.49.0"></script>
+<script src="js/plan.js?v=10.49.0"></script>
+<script src="js/app.js?v=10.49.0"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.1/cdn.min.js"></script>
 </body>
 </html>

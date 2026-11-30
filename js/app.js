@@ -4,7 +4,7 @@ function bland(...dele) { const r = {}; for (const d of dele) Object.definePrope
 function app() {
   return bland({
     view: 'tavle',
-    planId: '', planMode: '', planVaelg: '', planPts: [], planSkalaM: '', planMaalTil: '', planZoom: 100, planTick: 0, planEtage: '', planSoeg: '', planDel: 'brug', planVisPlac: false, planInfoK: '', planInfoTryk: false, planPtrType: 'mouse',  /* Plantegning (js/plan.js) */
+    planId: '', planMode: '', planVaelg: '', planPts: [], planSkalaM: '', planMaalTil: '', planZoom: 100, planTick: 0, planEtage: '', planSoeg: '', planType: 'brug', planKab: '', planVisPlac: false, planInfoK: '', planInfoTryk: false, planPtrType: 'mouse',  /* Plantegning (js/plan.js) */
     sldStor: false, sldTema: '',  /* enstreg: fylder hele vinduet; egen lys/mørk baggrund */
     lokAlleUd: false, lokUd: {}, dragE: null, overE: null,  /* dragE/overE: brugsgenstand, der trækkes i Lokaler */  /* Lokaler: listerne er foldet sammen til en fast højde; lokUd[id] overstyrer lokAlleUd for ét lokale */
     lokP: '', lokH: '',  /* Lokaler: fastholdt og musens forsyningskilde ('lokaleId|gruppeId') */
@@ -49,7 +49,7 @@ function app() {
       kip: ['Fase og impulsleder til hvert tryk', 'Tændt leder fra relæet, nul og jord'], trappe: ['Fase og impulsleder til hvert tryk', 'Tændt leder fra relæet, nul og jord']
     },
     symNavn: { auto:'Automatisk ud fra navnet', lys:'Lampe', stik:'Stikkontakt', koel:'Køleskab', frys:'Fryser', ovn:'Ovn', koge:'Kogeplade', mikro:'Mikroovn', opvask:'Opvaskemaskine',
-      vask:'Vaskemaskine', toerre:'Tørretumbler', emhaette:'Emhætte', vvb:'Vandvarmer', varme:'Elvarme', vp:'Varmepumpe', motor:'Motor', ev:'Ladeboks', it:'IT-udstyr', tilgang:'Tilgang (ingen last)', hoejt:'Højtaler (fra forstærker)', gen:'Andet' },
+      vask:'Vaskemaskine', toerre:'Tørretumbler', emhaette:'Emhætte', vvb:'Vandvarmer', varme:'Elvarme', vp:'Varmepumpe', motor:'Motor', ev:'Ladeboks', it:'IT-udstyr', tilgang:'Tilgang (ingen last)', hoejt:'Højtaler (fra forstærker)', nod:'Nødlys', gen:'Andet' },
 
     init() {
       window.__alpineOk = true;
