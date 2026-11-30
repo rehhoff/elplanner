@@ -2,6 +2,10 @@
 
 Nyeste øverst. Versionsnummeret står også i appen som `APP_VERSION`. Hver version siger, hvilken model der lavede den.
 
+## 10.48.0 · 2026-11-30 · Claude Sonnet 5.5
+
+- Plantegning: Placér komponenter har underfanerne Brugsgenstande (tavler, samlepunkter, brugsgenstande, dataudtag) og Brandlukninger, så de to lister ikke blandes.
+
 ## 10.47.0 · 2026-11-27 · Claude Opus 5.5
 
 - Ny fane Indstillinger, også som knappen ⚙ Indstillinger i hovedet: Datasikring (backup), App på telefon og computer, Synkronisering, Firma på dokumentationen og Import er flyttet hertil fra Dokumentation. Dokumentation har nu kun projektoplysninger, eksport og arkene.
