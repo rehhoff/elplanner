@@ -2,7 +2,7 @@
    En PDF laves om til ét billede pr. side ved upload (pdf.js fra cdnjs, hentes først, når en PDF vælges). Billederne gemmes som de andre billeder (js/billeder.js).
    Metoderne samles i app() i js/app.js. Plan: docs/planer/2026-11-26-plantegning.md */
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const PLAN_PX = 3000, PLAN_MAKS = 1.5 * 1048576;  /* længste side og mål for størrelsen af én tegning */
+const PLAN_PX = 3000, PLAN_MAKS = 1.5 * 1048576, PLAN_SIDER = 30;  /* længste side og mål for størrelsen af én tegning */
 const TEGN = {}, TEGN_HENTER = new Set();         /* fulde tegninger i hukommelsen (data-URL), hentes fra IndexedDB ved brug */
 let PDF_P = null;
 const planPdfLib = () => PDF_P || (PDF_P = new Promise((ok, fejl) => {
@@ -44,6 +44,7 @@ const APP_PLAN = () => ({
           try {
             if (fil.type === 'application/pdf' || /\.pdf$/i.test(fil.name || '')) {
               const lib = await planPdfLib(), pdf = await lib.getDocument({ data:await fil.arrayBuffer() }).promise;
+              if (pdf.numPages > PLAN_SIDER) throw new Error('PDF-filen har ' + pdf.numPages + ' sider. Højst ' + PLAN_SIDER + ' sider ad gangen, så del den op');
               for (let n = 1; n <= pdf.numPages; n++) {
                 const side = await pdf.getPage(n), v0 = side.getViewport({ scale:1 }), v = side.getViewport({ scale:PLAN_PX / Math.max(v0.width, v0.height) });
                 const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
@@ -145,7 +146,7 @@ const APP_PLAN = () => ({
       return [...G.values()].sort((a, b) => a.n - b.n);
     },
     planMaalValg(t) { return this.planValg(t).filter(g => /^[dex]:/.test(g.L[0].k)); },
-    planFjern(t, k) { this.mutate(() => { t.punkter = t.punkter.filter(p => p.k !== k); }); },
+    planFjern(t, k) { this.mutate(() => { t.punkter = t.punkter.filter(p => p.k !== k); t.kabler = t.kabler.filter(c => c.fra !== k && c.til !== k); }); },  /* kablerne følger med, så de ikke dukker op igen, når komponenten placeres på ny */
     /* klik på tegningen: åbn en komponent, placér, sæt målestok eller tegn kabelvej. Koordinater som brøkdel af bredden */
     planKlik(ev, t) {
       const svg = ev.currentTarget && ev.currentTarget.querySelector('svg'); if (!t || !svg) return;

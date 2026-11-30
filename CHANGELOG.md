@@ -2,6 +2,11 @@
 
 Nyeste øverst. Versionsnummeret står også i appen som `APP_VERSION`. Hver version siger, hvilken model der lavede den.
 
+## 10.50.1 · 2026-11-30 · Claude Sonnet 5.5
+
+- Plantegning: fjernes en prik fra en tegning, fjernes dens kabler også, så de ikke dukker op igen, når komponenten placeres på ny.
+- Plantegning: en PDF må højst have 30 sider ad gangen (ellers ville en stor PDF fylde lageret og hænge fanen).
+
 ## 10.50.0 · 2026-11-30 · Claude Sonnet 5.5
 
 - Plantegning: en tegning kan ligge på flere underfaner (afkrydsning i sidepanelet), så den ikke skal uploades igen. Hver underfane viser kun de prikker, der hører til den. Dokumentationen har tegningen én gang pr. underfane.
