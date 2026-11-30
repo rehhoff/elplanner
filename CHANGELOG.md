@@ -2,6 +2,11 @@
 
 Nyeste øverst. Versionsnummeret står også i appen som `APP_VERSION`. Hver version siger, hvilken model der lavede den.
 
+## 10.50.0 · 2026-11-30 · Claude Sonnet 5.5
+
+- Plantegning: en tegning kan ligge på flere underfaner (afkrydsning i sidepanelet), så den ikke skal uploades igen. Hver underfane viser kun de prikker, der hører til den. Dokumentationen har tegningen én gang pr. underfane.
+- Skema 27: `tegninger[].type` er blevet til `tegninger[].typer` (liste). Gamle tegninger beholder deres underfane.
+
 ## 10.49.0 · 2026-11-30 · Claude Sonnet 5.5
 
 - Plantegning er delt i tre underfaner efter tegningens type: Brugsgenstande, Brandlukninger og Nødlys. Typen vælges ved upload og kan rettes i sidepanelet. Brandlukninger kan kun placeres på Brandlukninger-tegninger, så fx én tegning kun har brandlukninger. Underfanerne under Placér komponenter fra 10.48.0 er fjernet.

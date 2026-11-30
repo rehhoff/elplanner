@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=10.49.0">
-<link rel="stylesheet" href="css/tailwind.css?v=10.49.0">
+<link rel="stylesheet" href="css/app.css?v=10.50.0">
+<link rel="stylesheet" href="css/tailwind.css?v=10.50.0">
 </head>
 <body class="min-h-full">
 <p id="fail" hidden style="margin:16px;padding:12px;border:1px solid var(--crit);color:var(--crit)">Appen kunne ikke starte, fordi Alpine.js ikke blev indlæst. Genindlæs siden.</p>
@@ -616,8 +616,8 @@
       <aside class="panel p-3 flex flex-col gap-3 lg:sticky lg:top-3">
         <label class="f" for="pl-navn">Navn<input id="pl-navn" class="inp" :value="planAkt().navn" @change="planSaet(planAkt(), 'navn', $event.target.value.trim())"></label>
         <label class="f" for="pl-etage">Etage<input id="pl-etage" class="inp" list="pl-etager" :value="planAkt().etage" @change="planSaet(planAkt(), 'etage', $event.target.value.trim())"></label>
-        <label class="f" for="pl-typesel">Type
-          <select id="pl-typesel" class="inp" @change="planSaet(planAkt(), 'type', $event.target.value); planType = planAkt() ? planAkt().type : planType"><template x-for="(n, k) in planTypeNavn" :key="k"><option :value="k" :selected="planAkt().type===k" x-text="n"></option></template></select></label>
+        <fieldset class="f"><legend class="text-xs text-muted">Ligger på underfanerne</legend>
+          <template x-for="(n, k) in planTypeNavn" :key="k"><label class="flex items-center gap-2 text-sm"><input type="checkbox" :id="'pl-typ-' + k" :checked="planAkt().typer.includes(k)" @change="planTypeSaet(planAkt(), k, $event.target.checked, $event.target)"> <span x-text="n"></span></label></template></fieldset>
         <label class="f" for="pl-lok">Lokale
           <select id="pl-lok" class="inp" @change="planSaet(planAkt(), 'lokaleId', $event.target.value)"><option value="" :selected="!planAkt().lokaleId">Hele projektet</option>
             <template x-for="l in db.lokaler" :key="l.id"><option :value="l.id" :selected="planAkt().lokaleId===l.id" x-text="l.navn"></option></template></select></label>
@@ -1988,17 +1988,17 @@
   </div>
 </div>
 
-<script src="js/data.js?v=10.49.0"></script>
-<script src="js/beregning.js?v=10.49.0"></script>
-<script src="js/diagram.js?v=10.49.0"></script>
-<script src="js/lagring.js?v=10.49.0"></script>
-<script src="js/historik.js?v=10.49.0"></script>
-<script src="js/billeder.js?v=10.49.0"></script>
-<script src="js/brand.js?v=10.49.0"></script>
-<script src="js/import.js?v=10.49.0"></script>
-<script src="js/aflevering.js?v=10.49.0"></script>
-<script src="js/plan.js?v=10.49.0"></script>
-<script src="js/app.js?v=10.49.0"></script>
+<script src="js/data.js?v=10.50.0"></script>
+<script src="js/beregning.js?v=10.50.0"></script>
+<script src="js/diagram.js?v=10.50.0"></script>
+<script src="js/lagring.js?v=10.50.0"></script>
+<script src="js/historik.js?v=10.50.0"></script>
+<script src="js/billeder.js?v=10.50.0"></script>
+<script src="js/brand.js?v=10.50.0"></script>
+<script src="js/import.js?v=10.50.0"></script>
+<script src="js/aflevering.js?v=10.50.0"></script>
+<script src="js/plan.js?v=10.50.0"></script>
+<script src="js/app.js?v=10.50.0"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.1/cdn.min.js"></script>
 </body>
 </html>
