@@ -123,6 +123,7 @@ const APP_PLAN = () => ({
       const brugt = new Set((t ? t.punkter : []).map(p => p.k)), ord = this.planSoeg.toLowerCase().split(/\s+/).filter(Boolean), G = new Map();
       const et = r => String(r.etage || '').trim(), etager = [...new Set(this.db.lokaler.map(et))].sort((a, b) => !a - !b), rum = [...this.db.lokaler].sort((a, b) => etager.indexOf(et(a)) - etager.indexOf(et(b)));
       for (const o of this.planValg(t).flatMap(g => g.L)) {
+        if ((o.k[0] === 'b') !== (this.planDel === 'brand')) continue;  /* underfane: brandlukninger for sig, resten under brugsgenstande */
         if (brugt.has(o.k) && !this.planVisPlac) continue;
         const c = this.planKomp(o.k), i = c.type === 'tavle' ? -1 : rum.findIndex(r => r.id === c.obj.lokaleId), r = rum[i];
         const navn = c.type === 'tavle' ? 'Tavler' : r ? (et(r) || 'Uden etage') + ' · ' + r.navn : 'Uden lokale', s = (o.txt + ' ' + c.art + ' ' + navn).toLowerCase();
