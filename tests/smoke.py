@@ -1243,7 +1243,7 @@ async def main():
           o.doc=a.docHtml().includes('1. '+tv.navn+' → 2. ');
           const el={{}}; a.planTypeSaet(tn,'brug',true,el); const brugPkt=a.planPunkter(tn,'brug').map(x=>x.p.k[0]).join(), listeBrug=(a.planType='brug', a.planListe().some(x=>x.id==='tn')); a.planType='nod';
           a.planTypeSaet(tn,'nod',false,el); a.planTypeSaet(tn,'brug',false,el); o.flere=[brugPkt, listeBrug, tn.typer.join(), el.checked===true, a.planType]; a.planTypeSaet(tn,'nod',true,el); a.planType='nod';
-          a.planFjern(tn,'e:'+e.id); o.skjult=a.planKabler(tn).length===0&&tn.kabler.length===1;
+          a.planFjern(tn,'e:'+e.id); o.skjult=a.planKabler(tn).length===0&&tn.kabler.length===0;
           e.symbol='auto'; a.db.tegninger=[]; a.save(); a.planType='brug'; a.planNulstil(); a.go('tavle'); await T(50); return o}}""")
         tjek('plantegning: type styrer underfane og komponentliste, ugyldig type bliver Brugsgenstande, kabel trækkes fra prik til prik med knæk og længde, kommer med i dokumentationen og skjules, når en ende fjernes',
              r['typer'] == ['nod', 'brand', 'brug', 0, None] and r['liste'] == ['tu', 'tn'] and r['val'] == [False, True, True] and r['kabel'] == [1, 1, 6.3, 1, ''] and r['flere'] == ['t', True, 'brug', True, 'brug'] and r['doc'] and r['skjult'], r)
