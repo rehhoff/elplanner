@@ -20,3 +20,7 @@ Planlagt og udført af Claude Sonnet 5.5 2026-11-30 efter ønske fra Alexander (
 
 - Kabeltype, tværsnit eller gruppe på de virtuelle kabler. Længden føres ikke automatisk ind på brugsgenstanden.
 - Kabler på de andre typer.
+
+## Ændring 2026-11-30 (skema 27, 10.50.0)
+
+Alexander ønskede at kunne krydse af, hvilke underfaner en tegning ligger på, så den ikke skal uploades igen. `type` blev til `typer` (liste, mindst én; `type` flyttes ved opgradering). Prikker og kabler hører til tegningen og deles; hver underfane viser kun de prikker, der hører til den (`planHoerer`: brandlukninger kun på Brandlukninger, nødlys-brugsgenstande kun på Nødlys, dataudtag kun på Brugsgenstande, tavler og samlepunkter på Brugsgenstande og Nødlys). Kabler vises kun på Nødlys. Dokumentationen har tegningen én gang pr. underfane med den fanes prikker.

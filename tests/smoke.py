@@ -1175,13 +1175,13 @@ async def main():
              r1['ens'] and r1['tom'] and r1['meta'] == ['Skema 20-projekt', True, SKEMA], r1)
         # skema 23 til 26: tegninger fra skema 22 (uden etage), 23 (uden symbolstørrelse), 24 (uden mørkere tegning) og 25 (uden type og kabler) får standardværdier og er ellers intakte
         gl22 = {'id': 'tg-gl', 'navn': 'Gammel', 'lokaleId': '', 'billede': 'gl1', 'forhold': 0.5, 'skala': 12, 'punkter': [{'k': 'e:a', 'x': 0.1, 'y': 0.2}]}
-        for skema, gl, nye in ((22, gl22, {'etage': '', 'symbol': 1, 'moerk': 0, 'type': 'brug', 'kabler': []}), (23, dict(gl22, etage='Stue'), {'symbol': 1, 'moerk': 0, 'type': 'brug', 'kabler': []}), (24, dict(gl22, etage='Stue', symbol=1.5), {'moerk': 0, 'type': 'brug', 'kabler': []}), (25, dict(gl22, etage='Stue', symbol=1.5, moerk=0.3), {'type': 'brug', 'kabler': []})):
+        for skema, gl, nye in ((22, gl22, {'etage': '', 'symbol': 1, 'moerk': 0, 'typer': ['brug'], 'kabler': []}), (23, dict(gl22, etage='Stue'), {'symbol': 1, 'moerk': 0, 'typer': ['brug'], 'kabler': []}), (24, dict(gl22, etage='Stue', symbol=1.5), {'moerk': 0, 'typer': ['brug'], 'kabler': []}), (25, dict(gl22, etage='Stue', symbol=1.5, moerk=0.3), {'typer': ['brug'], 'kabler': []}), (26, dict(gl22, etage='Stue', symbol=1.5, moerk=0.3, type='nod', kabler=[]), {'typer': ['nod']})):
             await pg.evaluate(f"""(()=>{{const i=JSON.parse(localStorage.getItem('tavleoversigt.projekter'));i.schema={skema};const p=JSON.parse(localStorage.getItem('tavleoversigt.p.'+i.aktiv));
               p.tegninger=[{json.dumps(gl)}];localStorage.setItem('tavleoversigt.p.'+i.aktiv,JSON.stringify(p));localStorage.setItem('tavleoversigt.projekter',JSON.stringify(i));localStorage.removeItem('tavleoversigt.backups');}})()""")
             await pg.goto(URL); await pg.wait_for_timeout(500)
             r2 = await pg.evaluate(f"""(()=>{{const a={A};const t=JSON.parse(JSON.stringify(a.db.tegninger[0]));const b=a.backups.length>=1;a.db.tegninger=[];a.save();
               return {{t, b, s:JSON.parse(localStorage.getItem('tavleoversigt.projekter')).schema}}}})()""")
-            tjek(f'opgradering fra skema {skema}: backup taget, tegningen intakt med standardværdier', r2['t'] == dict(gl, **nye) and r2['b'] and r2['s'] == SKEMA, r2)
+            tjek(f'opgradering fra skema {skema}: backup taget, tegningen intakt med standardværdier', r2['t'] == {k: v for k, v in dict(gl, **nye).items() if k != 'type'} and r2['b'] and r2['s'] == SKEMA, r2)
         await pg.evaluate(f"""(()=>{{const a={A}; a.lokF=''; window.pdfjsLib={{GlobalWorkerOptions:{{}}, getDocument:()=>({{promise:Promise.resolve({{numPages:2, getPage:async n=>({{
           getViewport:({{scale}})=>({{width:600*scale,height:400*scale}}), render:({{canvasContext:x}})=>({{promise:(x.fillStyle='#246',x.fillRect(100,100,800,500),Promise.resolve())}})}})}})}})}}; a.go('plan');}})()""")
         await pg.wait_for_timeout(150)
@@ -1229,22 +1229,24 @@ async def main():
         tjek('plantegning: mørkere tegning og infokasse (mus og tryk), billede og PDF (én tegning pr. side) gemt i IndexedDB og billedIds, prik placeres og flyttes, målestok og måling sætter kabellængden, lokale, dokumentation',
              r['navne'] == ['Stueetage', 'El 1.sal · side 1', 'El 1.sal · side 2'] and r['forhold'] == 0.667 and r['etage'] and r['rettet'] and r['grupper'] and r['soeg'] and r['valgt'] and r['skjult'] and r['naer'] and r['sym'] == [True, '30 cm', 1.25, '38 cm', True, 1, 9] and r['bil'] and r['ids'] and r['vist'] and r['punkt'] and r['prik']
              and r['flyttet'] and r['maalLaast'] and r['skala'] == 20 and r['laengde'] == '6 m' and r['m'] and r['brugt'] is True and r['moerk'] == [0.5, True, '50 %', True, 0.5] and r['hover'] == [True, True, True, False] and r['tryk'] == [True, True, True, True] and r['esc'] and r['lokKnap'] and r['filter'] and r['doc']
-             and r['norm'] == '{"id":"t1","billede":"","forhold":0.5,"punkter":[{"k":"e:a","x":1,"y":0.5}],"navn":"","lokaleId":"","etage":"","skala":0,"symbol":1,"moerk":0,"type":"brug","kabler":[]}', r)
+             and r['norm'] == '{"id":"t1","billede":"","forhold":0.5,"punkter":[{"k":"e:a","x":1,"y":0.5}],"navn":"","lokaleId":"","etage":"","skala":0,"symbol":1,"moerk":0,"typer":["brug"],"kabler":[]}', r)
         # underfaner (type) og virtuelle kabler på nødlys
         r = await pg.evaluate(f"""async()=>{{const a={A};const T=n=>new Promise(f=>setTimeout(f,n));const o={{}}, e=a.db.enheder[0], tv=a.db.tavler[0]; e.symbol='nod';
           a.db.tegninger=norm({{tegninger:[{{id:'tn',navn:'N',type:'nod',billede:'',forhold:0.5,skala:10,punkter:[{{k:'t:'+tv.id,x:0.2,y:0.2}},{{k:'e:'+e.id,x:0.8,y:0.2}}]}},{{id:'tb',navn:'B',type:'brand',forhold:0.5}},{{id:'tu',navn:'U',type:'x',forhold:0.5,kabler:[{{fra:'e:a',til:'q:z'}}]}}]}}).tegninger;
-          const [tn,tb,tu]=a.db.tegninger; o.typer=[tn.type,tb.type,tu.type,tu.kabler.length]; a.planType='brug'; a.go('plan'); await T(100); o.liste=[a.planListe().map(x=>x.id).join()];
+          const [tn,tb,tu]=a.db.tegninger; o.typer=[tn.typer.join(),tb.typer.join(),tu.typer.join(),tu.kabler.length,tn.type]; a.planType='brug'; a.go('plan'); await T(100); o.liste=[a.planListe().map(x=>x.id).join()];
           document.getElementById('pl-type-nod').click(); await T(100); o.liste.push(a.planListe().map(x=>x.id).join());
-          const has=x=>a.planValg(x).some(g=>g.L.some(q=>q.k==='e:'+e.id)); o.val=[has(tu), has(tn), a.planValg(tb).every(g=>g.L.every(q=>q.k[0]==='b'))];
+          const has=(x,y)=>{{a.planType=y; return a.planValg(x).some(g=>g.L.some(q=>q.k==='e:'+e.id))}}; o.val=[has(tu,'brug'), has(tn,'nod'), (a.planType='brand', a.planValg(tb).every(g=>g.L.every(q=>q.k[0]==='b')))]; a.planType='nod';
           document.getElementById('pl-kabel').click(); await T(60); const svg=document.querySelector('#pl-tegning svg');
           const klik=(x,y)=>{{const s=svg.getBoundingClientRect(); svg.dispatchEvent(new MouseEvent('click',{{bubbles:true,clientX:s.left+x*s.width,clientY:s.top+y*s.width}}));}};
           klik(0.2,0.2); klik(0.5,0.3); klik(0.8,0.2); await T(80);
           o.kabel=[tn.kabler.length, tn.kabler[0]&&tn.kabler[0].via.length, a.planKabler(tn).map(k=>Math.round(k.m*10)/10)[0], document.querySelectorAll('#pl-tegning .pk').length, a.planKab];
           o.doc=a.docHtml().includes('1. '+tv.navn+' → 2. ');
+          const el={{}}; a.planTypeSaet(tn,'brug',true,el); const brugPkt=a.planPunkter(tn,'brug').map(x=>x.p.k[0]).join(), listeBrug=(a.planType='brug', a.planListe().some(x=>x.id==='tn')); a.planType='nod';
+          a.planTypeSaet(tn,'nod',false,el); a.planTypeSaet(tn,'brug',false,el); o.flere=[brugPkt, listeBrug, tn.typer.join(), el.checked===true, a.planType]; a.planTypeSaet(tn,'nod',true,el); a.planType='nod';
           a.planFjern(tn,'e:'+e.id); o.skjult=a.planKabler(tn).length===0&&tn.kabler.length===1;
           e.symbol='auto'; a.db.tegninger=[]; a.save(); a.planType='brug'; a.planNulstil(); a.go('tavle'); await T(50); return o}}""")
         tjek('plantegning: type styrer underfane og komponentliste, ugyldig type bliver Brugsgenstande, kabel trækkes fra prik til prik med knæk og længde, kommer med i dokumentationen og skjules, når en ende fjernes',
-             r['typer'] == ['nod', 'brand', 'brug', 0] and r['liste'] == ['tu', 'tn'] and r['val'] == [False, True, True] and r['kabel'] == [1, 1, 6.3, 1, ''] and r['doc'] and r['skjult'], r)
+             r['typer'] == ['nod', 'brand', 'brug', 0, None] and r['liste'] == ['tu', 'tn'] and r['val'] == [False, True, True] and r['kabel'] == [1, 1, 6.3, 1, ''] and r['flere'] == ['t', True, 'brug', True, 'brug'] and r['doc'] and r['skjult'], r)
 
         # 4w. Skema 22: samlepunkt sløjfet fra en brugsgenstand (Tilgang før dåsen). Opgradering fra skema 21, arvet gruppe, ΔU, strøm og Ik-R gennem Tilgangen,
         #     enstreg, sporing, føringsvej, formular, kredse afvist (kanForsyne, flytTjek, norm), klon lokale, kopiér gren, sletning og fortryd. Ryddes op bagefter

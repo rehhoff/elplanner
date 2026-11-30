@@ -14,12 +14,12 @@ const planPdfLib = () => PDF_P || (PDF_P = new Promise((ok, fejl) => {
 }));
 
 const APP_PLAN = () => ({
-    planListe() { return this.db.tegninger.filter(t => t.type === this.planType && (!this.lokF || t.lokaleId === this.lokF)); },
+    planListe() { return this.db.tegninger.filter(t => t.typer.includes(this.planType) && (!this.lokF || t.lokaleId === this.lokF)); },
     planAkt() { const L = this.planListe(); return L.find(t => t.id === this.planId) || L[0] || null; },
     /* etageforslag: dem, lokalerne og tegningerne allerede bruger */
     planEtager() { return [...new Set([...this.db.lokaler, ...this.db.tegninger].map(x => String(x.etage || '').trim()).filter(Boolean))]; },
     planTitel(t) { return (t.navn || 'Tegning') + (t.etage ? ' · ' + t.etage : ''); },
-    planVaelgT(id) { const t = this.db.tegninger.find(x => x.id === id); if (t) this.planType = t.type; this.planId = id; this.planNulstil(); },
+    planVaelgT(id) { const t = this.db.tegninger.find(x => x.id === id); if (t && !t.typer.includes(this.planType)) this.planType = t.typer[0]; this.planId = id; this.planNulstil(); },
     planTypeNavn: { brug:'Brugsgenstande', brand:'Brandlukninger', nod:'Nødlys' },
     planNulstil() { this.planMode = ''; this.planKab = ''; this.planPts = []; this.planVaelg = ''; this.planSoeg = ''; this.planInfoK = ''; this.planInfoTryk = false; },
     planTilstand(m) { const ny = this.planMode === m ? '' : m; this.planNulstil(); this.planMode = ny; },
@@ -64,7 +64,7 @@ const APP_PLAN = () => ({
     async planGemBillede(im, navn, etage) {
       let r = null; for (const [maks, q] of [[PLAN_PX, 0.8], [PLAN_PX, 0.65], [2400, 0.65]]) { r = this.billedTegn(im, maks, q); if (bStr(r.data) <= PLAN_MAKS) break; }
       const bid = uid(); await this.billedGem(bid, r.data, this.billedTegn(im, 320, 0.6).data); TEGN[bid] = r.data;
-      return { id:uid(), navn, lokaleId:this.lokF || '', etage, billede:bid, forhold:r.h / r.w, skala:0, symbol:1, punkter:[], type:this.planType, kabler:[] };
+      return { id:uid(), navn, lokaleId:this.lokF || '', etage, billede:bid, forhold:r.h / r.w, skala:0, symbol:1, punkter:[], typer:[this.planType], kabler:[] };
     },
     planSaet(t, felt, v) { if (!t || t[felt] === v) return; this.mutate(() => { t[felt] = v; }); },
     /* billedet bliver liggende på enheden og i billed-Gist'en, til der ryddes op under Datasikring */
@@ -110,12 +110,22 @@ const APP_PLAN = () => ({
       if (ind) { this.planInfoK = el ? el.getAttribute('data-k') : ''; this.planInfoTryk = false; } else if (el) this.planInfoK = '';
     },
     planInfoAaben() { const c = this.planKomp(this.planInfoK); this.planInfoK = ''; if (c) this.openForm(c.type, c.obj); },
-    planPunkter(t) { return (t ? t.punkter : []).map(p => ({ p, c:this.planKomp(p.k) })).filter(x => x.c).map((x, i) => Object.assign(x, { nr:i + 1 })); },
+    /* hører komponenten til underfanen? Brandlukninger kun til Brandlukninger, nødlys-brugsgenstande kun til Nødlys, dataudtag kun til Brugsgenstande, tavler og samlepunkter til Brugsgenstande og Nødlys */
+    planHoerer(k, typ) {
+      const a = k[0]; if (a === 'b') return typ === 'brand'; if (typ === 'brand') return false; if (a === 'x') return typ === 'brug';
+      if (a === 'e') { const o = this.enhed(k.slice(2)); return !!o && (this.symbolFor(o) === 'nod') === (typ === 'nod'); } return true;
+    },
+    planTypeSaet(t, typ, til, el) {
+      const ny = Object.keys(this.planTypeNavn).filter(k => k === typ ? til : t.typer.includes(k));
+      if (!ny.length) { el.checked = true; this.say('En tegning skal ligge på mindst én underfane.'); return; }
+      this.mutate(() => { t.typer = ny; }); if (!ny.includes(this.planType)) this.planType = ny[0];
+    },
+    planPunkter(t, typ = this.planType) { return (t ? t.punkter : []).filter(p => this.planHoerer(p.k, typ)).map(p => ({ p, c:this.planKomp(p.k) })).filter(x => x.c).map((x, i) => Object.assign(x, { nr:i + 1 })); },
     /* komponenter, der kan placeres. Er tegningen knyttet til et lokale, vises kun lokalets (tavler altid) */
     planValg(t) {
       const lok = t && t.lokaleId, i = x => !lok || x.lokaleId === lok, brugt = new Set((t ? t.punkter : []).map(p => p.k)), d = this.db;
       const g = (navn, L) => ({ navn, L:L.map(o => Object.assign(o, { txt:o.txt + (brugt.has(o.k) ? ' (placeret)' : '') })) });
-      const typ = t ? t.type : 'brug', brand = typ === 'brand', nod = typ === 'nod', ek = o => (this.symbolFor(o) === 'nod') === nod;  /* underfane: brandlukninger, nødlys eller resten */
+      const typ = this.planType, brand = typ === 'brand', nod = typ === 'nod', ek = o => (this.symbolFor(o) === 'nod') === nod;  /* underfane: brandlukninger, nødlys eller resten */
       return [g('Tavler', brand ? [] : d.tavler.map(o => ({ k:'t:' + o.id, txt:o.navn }))), g('Samlepunkter', brand ? [] : d.daaser.filter(i).map(o => ({ k:'d:' + o.id, txt:this.daaseTxt(o.id) }))),
         g(nod ? 'Nødlys' : 'Brugsgenstande', brand ? [] : d.enheder.filter(i).filter(ek).map(o => ({ k:'e:' + o.id, txt:o.navn }))), g('Dataudtag og kameraer', typ === 'brug' ? d.links.filter(i).map(o => ({ k:'x:' + o.id, txt:o.navn })) : []),
         g('Brandlukninger', brand ? d.brandlukninger.filter(i).map(o => ({ k:'b:' + o.id, txt:'Nr. ' + o.nr + (o.placering ? ' ' + o.placering : '') })) : [])].filter(x => x.L.length);
@@ -168,19 +178,19 @@ const APP_PLAN = () => ({
       this.mutate(() => { o.laengde = m; }); this.planPts = []; this.say((o.navn || 'Kablet') + ': længden er sat til ' + this.fmt(m) + ' m.', true);
     },
     /* kabler, hvor begge ender står på tegningen. m er længden i meter (0 uden målestok) */
-    planKabler(t) {
-      const P = new Map(this.planPunkter(t).map(x => [x.p.k, x]));
+    planKabler(t, typ = this.planType) {
+      const P = new Map(this.planPunkter(t, typ).map(x => [x.p.k, x]));
       return (t ? t.kabler : []).filter(c => P.has(c.fra) && P.has(c.til)).map(c => { const a = P.get(c.fra), b = P.get(c.til), pts = [a.p, ...c.via, b.p]; return { c, a, b, pts, m:t.skala ? this.planAfst(pts) * t.skala : 0 }; });
     },
     planKabFjern(t, id) { this.mutate(() => { t.kabler = t.kabler.filter(c => c.id !== id); }); },
-    planSvg(t, print) {
+    planSvg(t, print, typ = this.planType) {
       if (!t) return ''; const H = 1000 * t.forhold, src = print ? (TEGN[t.billede] || BMINI[t.billede] || '') : this.planSrc(t), o = [];
       if (/^data:image\//.test(src)) o.push(`<image href="${esc(src)}" x="0" y="0" width="1000" height="${H}" preserveAspectRatio="none"/>`);
       else o.push(`<rect width="1000" height="${H}" fill="#eee"/><text x="500" y="${H / 2}" text-anchor="middle" font-size="26" fill="#555">Tegningen findes ikke på denne enhed endnu</text>`);
       if (!print && t.moerk > 0) o.push(`<rect class="pl-moerk" width="1000" height="${H}" fill="#000" fill-opacity="${t.moerk}" pointer-events="none"/>`);  /* efter billedet, før prikkerne */
       const skaler = this.planR(t) / 18;  /* prikken tegnes med radius 18 og skaleres, så kant og nummer følger med */
-      for (const k of this.planKabler(t)) o.push(`<polyline class="pk" points="${k.pts.map(q => q.x * 1000 + ',' + q.y * 1000).join(' ')}"/>`);  /* under prikkerne */
-      for (const { p, c, nr } of this.planPunkter(t)) o.push(`<g class="pp ${c.ok ? 'ok' : 'ikke'}${!print && this.planVaelg === p.k ? ' valgt' : ''}" data-k="${esc(p.k)}" transform="translate(${p.x * 1000} ${p.y * 1000}) scale(${skaler})">${print ? `<title>${esc(nr + '. ' + c.art + ': ' + c.navn + (c.ok ? '' : ' · mangler'))}</title>` : ''}` +
+      if (typ === 'nod') for (const k of this.planKabler(t, typ)) o.push(`<polyline class="pk" points="${k.pts.map(q => q.x * 1000 + ',' + q.y * 1000).join(' ')}"/>`);  /* under prikkerne */
+      for (const { p, c, nr } of this.planPunkter(t, typ)) o.push(`<g class="pp ${c.ok ? 'ok' : 'ikke'}${!print && this.planVaelg === p.k ? ' valgt' : ''}" data-k="${esc(p.k)}" transform="translate(${p.x * 1000} ${p.y * 1000}) scale(${skaler})">${print ? `<title>${esc(nr + '. ' + c.art + ': ' + c.navn + (c.ok ? '' : ' · mangler'))}</title>` : ''}` +
         `<circle r="18"/><text y="7" text-anchor="middle">${nr}</text></g>`);
       const pm = this.planKab && t.punkter.find(p => p.k === this.planKab) ? [t.punkter.find(p => p.k === this.planKab), ...this.planPts] : this.planPts;  /* kabel under tegning: starter i den valgte prik */
       if (!print && pm.length) o.push(`<polyline class="pm" points="${pm.map(q => q.x * 1000 + ',' + q.y * 1000).join(' ')}"/>` + pm.map(q => `<circle class="pmp" cx="${q.x * 1000}" cy="${q.y * 1000}" r="5"/>`).join(''));
@@ -191,11 +201,11 @@ const APP_PLAN = () => ({
     planDocHtml() {
       const L = this.db.tegninger; if (!L.length) return '';
       let h = '<section style="break-before:page"><h1>Plantegninger</h1>';
-      for (const t of L) {
-        const pp = this.planPunkter(t);
-        h += '<div class="bd"><h2>' + esc(this.planTypeNavn[t.type] + ' · ' + this.planTitel(t) + (t.lokaleId ? ' · ' + this.lokaleNavn(t.lokaleId) : '')) + '</h2>' + this.planSvg(t, true);
+      for (const [t, typ] of L.flatMap(t => t.typer.map(y => [t, y]))) {  /* en tegning på flere underfaner kommer med én gang pr. underfane, med den fanes prikker */
+        const pp = this.planPunkter(t, typ); if (!pp.length && t.typer.length > 1) continue;
+        h += '<div class="bd"><h2>' + esc(this.planTypeNavn[typ] + ' · ' + this.planTitel(t) + (t.lokaleId ? ' · ' + this.lokaleNavn(t.lokaleId) : '')) + '</h2>' + this.planSvg(t, true, typ);
         if (pp.length) h += '<table><tr><th>Nr.</th><th>Komponent</th><th>Art</th><th>Status</th></tr>' + pp.map(x => '<tr><td>' + x.nr + '</td><td>' + esc(x.c.navn) + '</td><td>' + esc(x.c.art) + '</td><td>' + (x.c.ok ? '✓ Færdig' : '<b>Mangler</b>') + '</td></tr>').join('') + '</table>';
-        const kk = this.planKabler(t);
+        const kk = typ === 'nod' ? this.planKabler(t, typ) : [];
         if (kk.length) h += '<table><tr><th>Kabel</th><th>Længde</th></tr>' + kk.map(k => '<tr><td>' + k.a.nr + '. ' + esc(k.a.c.navn) + ' → ' + k.b.nr + '. ' + esc(k.b.c.navn) + '</td><td>' + (k.m ? this.fmt(k.m, 1) + ' m' : '–') + '</td></tr>').join('') + '</table>';
         h += '</div>';
       }
