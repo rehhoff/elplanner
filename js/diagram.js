@@ -9,6 +9,7 @@ const APP_DIAGRAM = () => ({
       /* "tilgang" som ord hvor som helst i navnet, fx "Tilgang", "Køkken tilgang 1" eller "Tilgangskabel bad" (2026-11-25) */
       if (/(^|[^a-z0-9æøå])tilgang/.test(n)) return 'tilgang';
       if (/højtaler|hoejtaler/.test(n)) return 'hoejt';
+      if (/nødlys|nødbelys|flugtvej/.test(n)) return 'nod';
       if (/stik/.test(n)) return 'stik';
       if (/lade/.test(n)) return 'ev';
       if (/frys/.test(n)) return 'frys';
@@ -48,6 +49,7 @@ const APP_DIAGRAM = () => ({
         case 'vask': return R + ring(cx, y, 6);
         case 'toerre': return R + ring(cx, y, 6) + ring(cx, y, 1.8, 'dot');
         case 'tilgang': return `<path class="l f" d="M ${x - 10} ${y} L ${x} ${y - 10} L ${x + 10} ${y} L ${x} ${y + 10} Z"/>` + ring(x, y, 3.6, 'dot');
+        case 'nod': return ring(x, y, 9, 'l f') + ln(x - 6.4, y - 6.4, x + 6.4, y + 6.4) + ln(x - 6.4, y + 6.4, x + 6.4, y - 6.4) + ln(x - 12, y, x + 12, y);  /* lampe med streg: nødlys */
         case 'hoejt': return `<rect class="l f" x="${x - 9}" y="${y - 4}" width="6" height="8"/><path class="l f" d="M ${x - 3} ${y - 4} L ${x + 5} ${y - 9} L ${x + 5} ${y + 9} L ${x - 3} ${y + 4} Z"/>`;
         case 'emhaette': return `<path class="l f" d="M ${x - 9} ${y + 8} L ${x + 17} ${y + 8} L ${x + 10} ${y - 8} L ${x - 2} ${y - 8} Z"/>` + ln(x - 5, y + 3, x + 13, y + 3);
         default: return `<rect class="l f" x="${x - 9}" y="${y - 8}" width="26" height="16"/>` + tx(cx, ({ ev:'EV', it:'IT', rk:'RK', rj:'RJ', sw:'SW', nvr:'NVR', rt:'RT', vvb:'VVB', vp:'VP', ut:'UT' })[kind] || '');

@@ -2,7 +2,7 @@
 const KEY = 'tavleoversigt.v2', OLD = 'tavleoversigt.v1', TKEY = 'tavleoversigt.tema', IDX = 'tavleoversigt.projekter';
 const DTKEY = 'tavleoversigt.diagramtema';  /* enstregsdiagrammets baggrund: '' (som appen), 'lys' eller 'moerk'. Kun denne browser */
 /* Versioner: APP_VERSION følger CHANGELOG.md. SCHEMA hæves kun, når datamodellen ændres, og udløser en automatisk backup før migrering. */
-const APP_VERSION = '10.48.0', SCHEMA = 25, BKEY = 'tavleoversigt.backups', BMAX = 3;
+const APP_VERSION = '10.49.0', SCHEMA = 26, BKEY = 'tavleoversigt.backups', BMAX = 3;
 const PK = id => 'tavleoversigt.p.' + id, MEM = {};
 /* Synkronisering: en hemmelig GitHub Gist med en markørfil og én fil pr. projekt. Se docs/planer/2026-11-15-gist-synk.md. */
 const SKEY = 'tavleoversigt.sync', GFIL = 'tavleoversigt.json', GP = id => 'tavleoversigt-' + id + '.json', GPRE = /^tavleoversigt-([A-Za-z0-9_-]+)\.json$/, GH = 'https://api.github.com';
@@ -214,7 +214,11 @@ function norm(d) {
     t.symbol = Number(t.symbol) > 0 ? Math.min(10, Math.max(0.2, Number(t.symbol))) : 1;  /* skema 24: faktor på symbolstørrelsen */
     t.moerk = Math.min(0.8, Math.max(0, Math.round((Number(t.moerk) || 0) * 100) / 100));  /* skema 25: mørkere tegning, 0 til 0,8 */
     const set = new Set(); t.punkter = (Array.isArray(t.punkter) ? t.punkter : []).filter(p => p && /^[tdexb]:[A-Za-z0-9_-]+$/.test(p.k) && !set.has(p.k) && set.add(p.k))
-      .map(p => ({ k:p.k, x:Math.min(1, Math.max(0, Number(p.x) || 0)), y:Math.min(t.forhold, Math.max(0, Number(p.y) || 0)) })); });
+      .map(p => ({ k:p.k, x:Math.min(1, Math.max(0, Number(p.x) || 0)), y:Math.min(t.forhold, Math.max(0, Number(p.y) || 0)) }));
+    /* skema 26: type (underfane) og virtuelle kabelveje: fra og til er punktnøgler, via er knækpunkter. Kabler til prikker, der ikke står på tegningen, beholdes, men vises ikke */
+    t.type = ['brug', 'brand', 'nod'].includes(t.type) ? t.type : 'brug';
+    const kk = (v, f) => Math.min(f, Math.max(0, Number(v) || 0)); t.kabler = (Array.isArray(t.kabler) ? t.kabler : []).filter(c => c && typeof c === 'object' && /^[tdexb]:[A-Za-z0-9_-]+$/.test(c.fra) && /^[tdexb]:[A-Za-z0-9_-]+$/.test(c.til))
+      .map((c, j) => ({ id:typeof c.id === 'string' && c.id ? c.id : 'k' + (j + 1), fra:c.fra, til:c.til, via:(Array.isArray(c.via) ? c.via : []).filter(q => q && typeof q === 'object').map(q => ({ x:kk(q.x, 1), y:kk(q.y, t.forhold) })) })); });
   /* skema 16: billeder på tavler, lokaler og samledåser (forslag 15). Kun id'erne; billederne ligger i IndexedDB */
   for (const k of ['tavler', 'lokaler', 'daaser']) o[k].forEach(x => { x.billeder = bIdListe(x.billeder); });
   o.tavler.forEach(t => { const g = o.grupper.find(x => x.id === t.fraGruppe); if (g && g.tavleId !== t.id) t.fra = g.tavleId; else t.fraGruppe = ''; });
